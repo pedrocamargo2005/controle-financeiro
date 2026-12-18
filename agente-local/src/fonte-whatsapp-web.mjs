@@ -289,9 +289,32 @@ export async function* mensagensDoWhatsAppWeb(pagina, { desde, jaProcessada, log
 }
 
 /** Diagnóstico: mostra o que o agente enxerga, sem gravar nada no sistema. */
+/** Raio-x da estrutura da página: só contagens e nomes técnicos, NUNCA o texto das mensagens. */
+export async function estruturaDaPagina(pagina) {
+  return pagina.evaluate(() => {
+    const c = (sel) => { try { return document.querySelectorAll(sel).length; } catch { return 'erro'; } };
+    const seletores = ['#main', '#main header', '#main div[data-id]', 'div[data-id]', '[data-pre-plain-text]', '#main [role="row"]',
+      '[role="row"]', '[role="application"]', '#main [role="application"]', 'span.selectable-text', '.copyable-text', 'img[src^="blob:"]',
+      '#main span[dir="auto"]', '[data-testid]', '#pane-side', '[data-tab]'];
+    const contagens = Object.fromEntries(seletores.map((s) => [s, c(s)]));
+    // Atributos usados nos elementos que parecem linhas de mensagem
+    const linha = document.querySelector('#main [role="row"]') || document.querySelector('#main div[data-id]');
+    const atributos = linha ? [...linha.querySelectorAll('*')].slice(0, 60).flatMap((e) => [...e.attributes].map((a) => a.name)).filter((n, i, a) => a.indexOf(n) === i) : [];
+    const exemploId = document.querySelector('[data-id]')?.getAttribute('data-id')?.replace(/[0-9A-F]{8,}/gi, '#') ?? null;
+    const testids = [...new Set([...document.querySelectorAll('#main [data-testid]')].map((e) => e.getAttribute('data-testid')))].slice(0, 25);
+    return { contagens, atributos, exemploId, testids, largura: innerWidth, altura: innerHeight };
+  });
+}
+
 export async function diagnosticar(pagina, quantidade = 15) {
   await abrirGrupo(pagina, config.grupo);
-  const { mensagens, avisoAntigas } = await pagina.evaluate(lerMensagensNoNavegador);
+  let leitura = await pagina.evaluate(lerMensagensNoNavegador);
+  if (!leitura.mensagens.length) {
+    console.log('  nenhuma mensagem ainda; aguardando mais 30 segundos...');
+    await pausa(30000);
+    leitura = await pagina.evaluate(lerMensagensNoNavegador);
+  }
+  const { mensagens, avisoAntigas } = leitura;
   const ultimas = mensagens.slice(-quantidade);
   console.log(`\n${mensagens.length} mensagens carregadas na tela. Últimas ${ultimas.length}:`);
   for (const m of ultimas) {
@@ -299,6 +322,10 @@ export async function diagnosticar(pagina, quantidade = 15) {
     console.log(`- ${d ? d.toLocaleString('pt-BR') : 'SEM DATA'} | ${m.remetente ?? 'SEM REMETENTE'} | ${m.temImagem ? '[imagem] ' : ''}${m.documento ? `[doc ${m.documento}] ` : ''}${(m.texto || '').slice(0, 60).replace(/\n/g, ' ')}`);
   }
   if (avisoAntigas) console.log('\nAviso do WhatsApp: mensagens mais antigas só estão disponíveis no celular.');
+  if (!mensagens.length) {
+    console.log('\nRAIO-X DA PÁGINA (só estrutura, sem conteúdo de mensagens):');
+    console.log(JSON.stringify(await estruturaDaPagina(pagina), null, 1));
+  }
   const semData = ultimas.filter((m) => !converterData(m.quando)).length;
   const semRemetente = ultimas.filter((m) => !m.remetente).length;
   console.log(`\nResumo: ${semData} sem data, ${semRemetente} sem remetente (idealmente 0).`);
