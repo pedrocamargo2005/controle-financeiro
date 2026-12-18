@@ -34,6 +34,52 @@ export async function abrirNavegador({ visivel = true } = {}) {
   }
 }
 
+/** Há algum indicador de carregamento visível no WhatsApp? */
+async function carregandoAlgo(pagina) {
+  return pagina.evaluate(() => {
+    const visivel = (el) => el && el.getClientRects().length > 0;
+    if ([...document.querySelectorAll('[role="progressbar"], progress, [data-icon*="loading"], [data-icon="spinner"], svg circle[class*="spin"]')].some(visivel)) return true;
+    const texto = (document.body.innerText || '').toLowerCase();
+    return /carregando (suas )?(conversas|mensagens)|sincronizando|loading (your )?(chats|messages)|syncing/.test(texto);
+  }).catch(() => false);
+}
+
+/** Espera o WhatsApp terminar de carregar/sincronizar (até ~3 min). */
+async function esperarSincronizar(pagina, maxSeg = 180) {
+  await pausa(4000);
+  for (let s = 0; s < maxSeg; s += 3) {
+    if (!(await carregandoAlgo(pagina))) return;
+    if (s % 15 === 0) console.log('  aguardando o WhatsApp terminar de carregar...');
+    await pausa(3000);
+  }
+}
+
+/** Espera as mensagens da conversa aberta pararem de mudar (carregamento concluído). */
+async function esperarMensagensEstaveis(pagina, maxSeg = 60) {
+  let anterior = -1, iguais = 0;
+  for (let s = 0; s < maxSeg; s += 2) {
+    const n = await pagina.locator('#main div[data-id]').count().catch(() => 0);
+    const carregando = await carregandoAlgo(pagina);
+    iguais = n === anterior && n > 0 && !carregando ? iguais + 1 : 0;
+    if (iguais >= 2) return n;
+    anterior = n;
+    await pausa(2000);
+  }
+  return anterior;
+}
+
+/** Clica no aviso "carregar mensagens mais antigas", se existir (pede ao celular). */
+async function pedirMensagensAntigas(pagina) {
+  const botao = pagina.locator('#main').getByText(/(clique|toque) (aqui )?para (obter|carregar|ver) mensagens (mais )?antigas|get older messages|load older messages|carregar mensagens anteriores/i).first();
+  if (await botao.isVisible().catch(() => false)) {
+    await botao.click().catch(() => {});
+    console.log('  pedindo mensagens mais antigas ao celular (pode demorar)...');
+    await pausa(8000, 12000);
+    return true;
+  }
+  return false;
+}
+
 /** Espera o WhatsApp carregar. Retorna 'conectado' ou 'qrcode'. */
 export async function aguardarWhatsApp(pagina, { esperarQrMin = 0 } = {}) {
   await pagina.goto(URL_WA, { waitUntil: 'domcontentloaded' });
@@ -41,12 +87,12 @@ export async function aguardarWhatsApp(pagina, { esperarQrMin = 0 } = {}) {
   const qr = pagina.locator('canvas[aria-label], [data-ref] canvas, div[data-ref]').first();
   const fim = Date.now() + 90_000;
   while (Date.now() < fim) {
-    if (await lista.isVisible().catch(() => false)) return 'conectado';
+    if (await lista.isVisible().catch(() => false)) { await esperarSincronizar(pagina); return 'conectado'; }
     if (await qr.isVisible().catch(() => false)) {
       if (!esperarQrMin) return 'qrcode';
       console.log(`\nEscaneie o QR Code com o celular: WhatsApp → Configurações → Aparelhos conectados → Conectar um aparelho.\nAguardando até ${esperarQrMin} minutos...`);
       await lista.waitFor({ timeout: esperarQrMin * 60_000 });
-      await pausa(5000); // deixa o WhatsApp sincronizar
+      await esperarSincronizar(pagina);
       return 'conectado';
     }
     await pausa(1000);
@@ -76,6 +122,8 @@ export async function abrirGrupo(pagina, nome) {
   if (titulo.trim() !== nome) throw new Error(`A conversa aberta ("${titulo}") não é o grupo "${nome}". Nada foi lido.`);
   // Limpa a busca para não deixar texto digitado (Esc)
   await pagina.keyboard.press('Escape').catch(() => {});
+  console.log('  grupo aberto; aguardando as mensagens carregarem...');
+  await esperarMensagensEstaveis(pagina);
 }
 
 /** Lê do DOM as mensagens carregadas (sem baixar imagens). Executado no navegador. */
@@ -139,19 +187,26 @@ export async function carregarAte(pagina, limite, log = console.log) {
     const els = [...document.querySelectorAll('#main div')].filter((d) => d.scrollHeight > d.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(d).overflowY));
     return els.sort((a, b) => b.clientHeight - a.clientHeight)[0] ?? null;
   });
-  let semMudanca = 0;
-  for (let i = 0; i < 400; i++) {
+  let semMudanca = 0, pedidos = 0;
+  const inicio = Date.now();
+  for (let i = 0; i < 600 && Date.now() - inicio < 25 * 60e3; i++) {
     const { mensagens, avisoAntigas } = await pagina.evaluate(lerMensagensNoNavegador);
     const datas = mensagens.map((m) => converterData(m.quando)).filter(Boolean);
     const maisAntiga = datas.length ? new Date(Math.min(...datas)) : null;
     if (maisAntiga && maisAntiga <= limite) { log(`  histórico carregado até ${maisAntiga.toLocaleDateString('pt-BR')}`); return { completo: true, maisAntiga }; }
-    if (avisoAntigas && semMudanca >= 2) return { completo: false, maisAntiga, motivo: 'O WhatsApp Web não tem mensagens mais antigas sincronizadas (só no celular).' };
     const antes = mensagens.length;
-    await pagina.evaluate((p) => { p.scrollTop = 0; }, painel);
-    await pausa(1800, 3200);
+    await pagina.evaluate((p) => { if (p) p.scrollTop = 0; }, painel);
+    // Espera com paciência crescente: o WhatsApp pode demorar para trazer as mais antigas
+    await pausa(2500 + semMudanca * 2500, 4000 + semMudanca * 3000);
+    for (let t = 0; t < 15 && (await carregandoAlgo(pagina)); t++) await pausa(2000); // no máx. 30 s
     const depois = (await pagina.evaluate(lerMensagensNoNavegador)).mensagens.length;
-    semMudanca = depois === antes ? semMudanca + 1 : 0;
-    if (semMudanca >= 4) return { completo: false, maisAntiga, motivo: 'Início do histórico disponível no WhatsApp Web.' };
+    if (depois > antes) { semMudanca = 0; }
+    else {
+      if (pedidos < 5 && (await pedirMensagensAntigas(pagina))) { pedidos++; continue; }
+      semMudanca++;
+    }
+    if (avisoAntigas && semMudanca >= 4) return { completo: false, maisAntiga, motivo: 'O WhatsApp Web não tem mensagens mais antigas sincronizadas (só no celular). Para o histórico antigo, use a exportação da conversa.' };
+    if (semMudanca >= 6) return { completo: false, maisAntiga, motivo: 'Início do histórico disponível no WhatsApp Web.' };
     if (i % 5 === 4) log(`  carregando histórico... (${depois} mensagens, mais antiga: ${maisAntiga?.toLocaleDateString('pt-BR') ?? '?'})`);
   }
   return { completo: false, motivo: 'Limite de rolagem atingido.' };
