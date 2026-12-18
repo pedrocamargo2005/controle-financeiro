@@ -3,7 +3,7 @@
 ## Visão geral
 
 ```
- Celulares da equipe ──► Grupo "TUDO ADM OBRA MS" (WhatsApp)
+ Celulares da equipe ──► Grupo "ADM OBRA MS" (WhatsApp)
                                    │
                                    ▼
  ┌──────────────── Computador do agente (sua casa/escritório) ────────────────┐

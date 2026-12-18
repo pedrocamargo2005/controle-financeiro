@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { dataHoraBR } from '../lib/formatar';
 import type { Sincronizacao } from '../lib/tipos';
 
-export const GRUPO_WHATSAPP = 'TUDO ADM OBRA MS';
+export const GRUPO_WHATSAPP = 'ADM OBRA MS';
 const INTERVALO_DIAS = 3;
 const TIPO = { whatsapp_web: 'Leitura do WhatsApp Web', whatsapp_exportacao: 'Importação de conversa exportada' };
 

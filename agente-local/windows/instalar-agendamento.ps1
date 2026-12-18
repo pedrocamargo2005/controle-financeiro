@@ -18,7 +18,7 @@ $config = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBat
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 
 Register-ScheduledTask -TaskName 'Agente Obras - WhatsApp' -Action $acao -Trigger @($aoEntrar, $periodico) `
-  -Settings $config -Principal $principal -Description 'Le o grupo TUDO ADM OBRA MS a cada 3 dias e envia despesas para revisao.' -Force | Out-Null
+  -Settings $config -Principal $principal -Description 'Le o grupo ADM OBRA MS a cada 3 dias e envia despesas para revisao.' -Force | Out-Null
 
 Write-Host 'Tarefa "Agente Obras - WhatsApp" criada. Para remover:'
 Write-Host '  Unregister-ScheduledTask -TaskName "Agente Obras - WhatsApp" -Confirm:$false'

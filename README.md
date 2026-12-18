@@ -1,7 +1,7 @@
 # Controle Financeiro de Obras
 
 Sistema web para centralizar as despesas das obras, com leitura automática dos
-comprovantes enviados no grupo de WhatsApp **TUDO ADM OBRA MS**.
+comprovantes enviados no grupo de WhatsApp **ADM OBRA MS**.
 
 - **Site** (`web/`): painel com totais, gráficos mensais, comparação entre obras,
   histórico com filtros, lançamentos manuais, revisão das despesas do WhatsApp.

@@ -23,7 +23,7 @@ export const config = {
     return s;
   },
   // Nome EXATO do grupo (maiúsculas e espaços respeitados)
-  grupo: process.env.GRUPO_WHATSAPP || 'TUDO ADM OBRA MS',
+  grupo: process.env.GRUPO_WHATSAPP || 'ADM OBRA MS',
   intervaloDias: Number(process.env.INTERVALO_DIAS || 3),
   // Na primeira leitura pelo WhatsApp Web, até quantos dias para trás buscar
   diasPrimeiraLeitura: Number(process.env.DIAS_PRIMEIRA_LEITURA || 30),

@@ -61,11 +61,11 @@ Mostra as últimas mensagens que o agente consegue ler do grupo (não grava nada
 
 ### Importação do histórico (Obra Nova Alvorada)
 
-1. No celular, abra o grupo **TUDO ADM OBRA MS** → ⋮ (ou nome do grupo) →
+1. No celular, abra o grupo **ADM OBRA MS** → ⋮ (ou nome do grupo) →
    **Mais → Exportar conversa → Anexar mídia**. Envie o `.zip` para o computador.
 2. Teste sem gravar nada:
    ```
-   npm run importar -- "C:\caminho\WhatsApp Chat - TUDO ADM OBRA MS.zip" --obra "NOVA ALVORADA" --simular
+   npm run importar -- "C:\caminho\WhatsApp Chat - ADM OBRA MS.zip" --obra "NOVA ALVORADA" --simular
    ```
 3. Se estiver correto, rode sem `--simular`. Opcional: `--desde 2026-01-01 --ate 2026-12-31`.
 4. Confira tudo na tela **Revisão** do site.

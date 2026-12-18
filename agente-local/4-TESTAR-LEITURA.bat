@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 title Teste de leitura do grupo
-echo Abre o grupo TUDO ADM OBRA MS e mostra as ultimas mensagens. NAO grava nada.
+echo Abre o grupo ADM OBRA MS e mostra as ultimas mensagens. NAO grava nada.
 echo.
 node src\agente.mjs diagnostico
 echo.
