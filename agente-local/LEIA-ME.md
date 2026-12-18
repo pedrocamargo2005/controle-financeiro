@@ -8,7 +8,7 @@
 | `2-COLOCAR-SENHA-DO-ROBO.bat` | uma vez |
 | `3-CONECTAR-WHATSAPP.bat` | uma vez (QR Code no celular) |
 | `4-TESTAR-LEITURA.bat` | para conferir o que o robô enxerga (não grava nada) |
-| `5-IMPORTAR-HISTORICO.bat` | arraste o .zip da conversa exportada em cima dele |
+| `5-IMPORTAR-HISTORICO.bat` | clique duplo: lê o grupo inteiro, do início até hoje (primeira vez). Ou arraste em cima dele o .zip de uma conversa exportada |
 | `6-LER-WHATSAPP-AGORA.bat` | leitura manual, quando quiser |
 | `7-ATIVAR-AUTOMATICO.bat` | uma vez: liga a leitura automática a cada 3 dias |
 

@@ -19,7 +19,7 @@ import { encerrarOcr, textoDoAnexo } from './ocr.mjs';
 import { Processador } from './processador.mjs';
 import { conectarSupabase, desconectarSupabase } from './supabase.mjs';
 
-export const VERSAO = '2026-12-18.3';
+export const VERSAO = '2026-12-18.4';
 const [comando, ...resto] = process.argv.slice(2);
 if (comando) console.log(`Robô do WhatsApp — versão ${VERSAO}`);
 const opcoes = {};
@@ -92,6 +92,12 @@ async function sincronizar() {
   const sb = await conectarSupabase();
   const proc = new Processador(sb, { tipo: 'whatsapp_web', obraPadrao: opcoes.obra, simular: Boolean(opcoes.simular), log });
   let desde = lerData(opcoes.desde);
+  let limiteMin = 25;
+  if (opcoes.tudo) {
+    desde = new Date(2000, 0, 1); // até o início do grupo
+    limiteMin = 240;
+    log('Leitura COMPLETA: o robô vai rolar até o início do grupo, esperando o WhatsApp carregar. Pode levar bastante tempo.');
+  } else if (desde) limiteMin = 120;
   if (!desde) {
     const { web } = await ultimaSincronizacao(sb);
     desde = web?.ultima_mensagem_em
@@ -105,7 +111,7 @@ async function sincronizar() {
   try {
     const pagina = nav.pages()[0] ?? (await nav.newPage());
     if ((await aguardarWhatsApp(pagina)) !== 'conectado') throw new Error('WhatsApp Web desconectado. Rode "npm run conectar" e escaneie o QR Code.');
-    for await (const msg of mensagensDoWhatsAppWeb(pagina, { desde, jaProcessada: (c) => proc.jaProcessada(c), log })) {
+    for await (const msg of mensagensDoWhatsAppWeb(pagina, { desde, limiteMin, jaProcessada: (c) => proc.jaProcessada(c), log })) {
       if (msg.jaLida) { proc.resumo.ja_processadas++; continue; }
       if (msg.vazia) { proc.resumo.mensagens_lidas++; if (msg.data && (!proc.ultimaMensagem || msg.data > proc.ultimaMensagem)) proc.ultimaMensagem = msg.data; continue; }
       await proc.processar(msg);
