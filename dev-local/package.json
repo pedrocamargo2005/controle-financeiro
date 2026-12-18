@@ -1,0 +1,8 @@
+{
+  "name": "dev-local",
+  "private": true,
+  "type": "module",
+  "description": "Mini-Supabase para testes locais (Auth + PostgREST + Storage simulado). Não vai para produção.",
+  "scripts": { "start": "node servidor-dev.mjs" },
+  "dependencies": { "pg": "^8.13.1" }
+}

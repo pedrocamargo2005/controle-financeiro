@@ -1,0 +1,22 @@
+# Dependências e builds
+node_modules/
+dist/
+*.log
+
+# Credenciais e configurações locais — NUNCA versionar
+.env
+.env.*
+!.env.example
+
+# Agente local: sessão do WhatsApp, arquivos baixados, estado
+agente-local/perfil-whatsapp/
+agente-local/dados/
+agente-local/exportacoes/
+agente-local/config.local.json
+
+# Ambiente de testes local
+dev-local/.storage/
+dev-local/capturas/
+
+.DS_Store
+Thumbs.db
