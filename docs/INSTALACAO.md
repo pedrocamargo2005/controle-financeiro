@@ -4,8 +4,9 @@
 
 1. Crie uma conta em https://supabase.com e um **novo projeto** (plano Free).
    Região sugerida: *South America (São Paulo)*. Guarde a senha do banco.
-2. Em **SQL Editor**, execute os arquivos de `supabase/migrations/` **na ordem**:
-   `001_esquema.sql`, `002_seguranca_rls.sql`, `003_storage.sql`, `004_dados_iniciais.sql`.
+2. Em **SQL Editor**, cole e execute o arquivo único `supabase/INSTALAR_TUDO.sql`
+   (ou os arquivos de `supabase/migrations/` **na ordem**:
+   `001_esquema.sql`, `002_seguranca_rls.sql`, `003_storage.sql`, `004_dados_iniciais.sql`).
 3. Em **Authentication → Sign In / Providers**:
    - mantenha **Email** ativado;
    - **desative "Allow new users to sign up"** (ninguém cria conta pelo site);
