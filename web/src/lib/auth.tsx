@@ -40,8 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const entrar = async (email: string, senha: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
     if (!error) return null;
-    if (error.message.toLowerCase().includes('invalid')) return 'E-mail ou senha incorretos.';
-    return 'Não foi possível entrar. Tente novamente em instantes.';
+    const m = error.message.toLowerCase();
+    if (m.includes('invalid login') || m.includes('invalid credentials')) return 'E-mail ou senha incorretos.';
+    if (m.includes('not confirmed')) return 'Esta conta ainda não foi confirmada. O administrador precisa confirmá-la no Supabase.';
+    if (m.includes('rate limit') || error.status === 429) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
+    if (m.includes('fetch') || m.includes('network')) return 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
+    return `Não foi possível entrar (${error.message}).`;
   };
   const sair = async () => { await supabase.auth.signOut(); };
 
