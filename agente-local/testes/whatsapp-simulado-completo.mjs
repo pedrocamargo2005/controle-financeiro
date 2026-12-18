@@ -13,7 +13,9 @@ const PAGINA = `<!doctype html><body style="margin:0;font-family:sans-serif">
 <div id="side"><div contenteditable="true" style="border:1px solid #ccc;height:24px"></div>
   <div id="pane-side"><span title="ADM OBRA MS">ADM OBRA MS</span></div></div>
 <div id="main"><header><span title="ADM OBRA MS" dir="auto">ADM OBRA MS</span></header>
-  <div id="rolagem" style="height:420px;overflow-y:auto"><div id="lista"></div></div></div>
+  <div id="rolagem" style="height:420px;overflow-y:auto"><div id="lista"></div></div>
+  <!-- armadilha: outro bloco com rolagem, maior (como painéis/menus do WhatsApp) -->
+  <div style="height:150px;overflow-y:auto"><div style="height:5000px"></div></div></div>
 <script>
   const lista = document.getElementById('lista'), rol = document.getElementById('rolagem');
   const NOMES = ['Luiz Teste', 'Taynara Teste'];

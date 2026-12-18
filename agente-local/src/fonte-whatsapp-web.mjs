@@ -195,21 +195,42 @@ export function converterData(quando) {
 
 async function obterPainel(pagina) {
   return pagina.evaluateHandle(() => {
-    // A área de mensagens é o maior bloco com rolagem vertical dentro da conversa
-    const els = [...document.querySelectorAll('#main div')].filter((d) => /auto|scroll/.test(getComputedStyle(d).overflowY) && d.clientHeight > 100);
-    return els.sort((a, b) => (b.scrollHeight - b.clientHeight) - (a.scrollHeight - a.clientHeight) || b.clientHeight - a.clientHeight)[0] ?? null;
+    // Parte da PRIMEIRA mensagem visível e sobe até o elemento que realmente rola
+    const primeira = document.querySelector('#main div[data-id]');
+    for (let el = primeira?.parentElement; el && el !== document.body; el = el.parentElement) {
+      const oy = getComputedStyle(el).overflowY;
+      if (/auto|scroll|overlay/.test(oy) && el.scrollHeight > el.clientHeight + 10) return el;
+    }
+    // Plano B: o maior bloco com rolagem dentro da conversa
+    const els = [...document.querySelectorAll('#main div')].filter((d) => /auto|scroll|overlay/.test(getComputedStyle(d).overflowY) && d.clientHeight > 100);
+    return els.sort((x, y) => (y.scrollHeight - y.clientHeight) - (x.scrollHeight - x.clientHeight))[0] ?? null;
   });
 }
 
-/** Rola para o topo como uma pessoa: roda do mouse sobre as mensagens + posição de rolagem. */
+/** Descrição técnica do elemento de rolagem (para o diagnóstico; sem conteúdo). */
+export async function descreverRolagem(pagina) {
+  const painel = await obterPainel(pagina);
+  return pagina.evaluate((p) => p ? {
+    tag: p.tagName, dataTab: p.getAttribute('data-tab'), role: p.getAttribute('role'),
+    altura: p.clientHeight, alturaTotal: p.scrollHeight, posicao: Math.round(p.scrollTop),
+    mensagensDentro: p.querySelectorAll('div[data-id]').length,
+  } : null, painel);
+}
+
+/** Rola para o topo como uma pessoa: leva a primeira mensagem para a tela, roda do mouse e posição de rolagem. */
 async function rolarParaCima(pagina) {
+  // 1) a primeira mensagem carregada vai para o topo da tela
+  await pagina.evaluate(() => document.querySelector('#main div[data-id]')?.scrollIntoView({ block: 'start' })).catch(() => {});
+  await pausa(300, 600);
+  // 2) roda do mouse sobre a área das mensagens
   const painel = await obterPainel(pagina);
   const el = painel.asElement();
   const caixa = el ? await el.boundingBox().catch(() => null) : null;
   if (caixa) {
-    await pagina.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 3);
-    for (let i = 0; i < 4; i++) { await pagina.mouse.wheel(0, -1200); await pausa(150, 300); }
+    await pagina.mouse.move(caixa.x + caixa.width / 2, caixa.y + Math.min(120, caixa.height / 4));
+    for (let i = 0; i < 5; i++) { await pagina.mouse.wheel(0, -1500); await pausa(200, 400); }
   }
+  // 3) posição de rolagem no topo
   await pagina.evaluate((p) => { if (p) p.scrollTop = 0; }, painel);
 }
 
@@ -390,7 +411,22 @@ export async function diagnosticar(pagina, quantidade = 15) {
     console.log(`- ${d ? d.toLocaleString('pt-BR') : 'SEM DATA'} | ${m.remetente ?? 'SEM REMETENTE'} | ${m.temImagem ? '[imagem] ' : ''}${m.documento ? `[doc ${m.documento}] ` : ''}${(m.texto || '').slice(0, 60).replace(/\n/g, ' ')}`);
   }
   if (avisoAntigas) console.log('\nAviso do WhatsApp: mensagens mais antigas só estão disponíveis no celular.');
-  if (!mensagens.length) {
+  console.log('\nTESTE DE ROLAGEM (só contagens):');
+  console.log('  área de rolagem:', JSON.stringify(await descreverRolagem(pagina)));
+  for (let i = 1; i <= 3; i++) {
+    const antes = await pagina.locator('#main div[data-id]').count();
+    await rolarParaCima(pagina);
+    await pausa(6000);
+    for (let t = 0; t < 15 && (await carregandoAlgo(pagina)); t++) await pausa(2000);
+    const depois = (await pagina.evaluate(lerMensagensNoNavegador)).mensagens;
+    const datas = depois.map((m) => converterData(m.quando)).filter(Boolean);
+    console.log(`  rolagem ${i}: ${antes} → ${depois.length} mensagens na tela; mais antiga: ${datas.length ? new Date(Math.min(...datas)).toLocaleDateString('pt-BR') : '?'}`);
+  }
+  const avisos = await pagina.evaluate(() => [...document.querySelectorAll('#main span, #main div[role="button"], #main button')]
+    .filter((e) => !e.closest('div[data-id]') && /antigas|older|celular|phone|sincroniz/i.test(e.innerText || '') && (e.innerText || '').length < 160)
+    .map((e) => e.innerText.trim()).filter((t, i, a) => a.indexOf(t) === i).slice(0, 5));
+  if (avisos.length) console.log('  avisos do WhatsApp na conversa:', avisos);
+  if (!mensagens.length || process.env.RAIO_X) {
     console.log('\nRAIO-X DA PÁGINA (só estrutura, sem conteúdo de mensagens):');
     console.log(JSON.stringify(await estruturaDaPagina(pagina), null, 1));
   }

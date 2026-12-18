@@ -19,7 +19,7 @@ import { encerrarOcr, textoDoAnexo } from './ocr.mjs';
 import { Processador } from './processador.mjs';
 import { conectarSupabase, desconectarSupabase } from './supabase.mjs';
 
-export const VERSAO = '2026-12-18.4';
+export const VERSAO = '2026-12-18.5';
 const [comando, ...resto] = process.argv.slice(2);
 if (comando) console.log(`Robô do WhatsApp — versão ${VERSAO}`);
 const opcoes = {};
