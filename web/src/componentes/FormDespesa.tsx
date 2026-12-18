@@ -12,6 +12,9 @@ interface Campos {
   fornecedor: string; forma_pagamento: string; observacoes: string;
 }
 
+/** Data (AAAA-MM-DD) no fuso do navegador */
+const dataLocal = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
 const paraCampos = (d?: Despesa | null, obraInicial?: string): Campos => ({
   obra_id: d?.obra_id ?? d?.obra_sugerida_id ?? obraInicial ?? '',
   categoria_id: d?.categoria_id ?? '',
@@ -143,6 +146,12 @@ export function FormularioDespesa({ despesa, modo, aoConcluir, aoCancelar, obraI
         <div className="campo">
           <label htmlFor="f-data">Data da despesa *</label>
           <input id="f-data" type="date" value={c.data_despesa} onChange={muda('data_despesa')} />
+          {!c.data_despesa && despesa?.mensagem_data && (
+            <button type="button" className="botao pequeno" style={{ alignSelf: 'flex-start' }}
+              onClick={() => setC({ ...c, data_despesa: dataLocal(despesa.mensagem_data!) })}>
+              Usar a data da mensagem ({dataBR(dataLocal(despesa.mensagem_data))})
+            </button>
+          )}
         </div>
         <div className="campo inteiro">
           <label htmlFor="f-desc">Descrição</label>

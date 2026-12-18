@@ -37,14 +37,14 @@ function ItemRevisao({ despesa, numero }: { despesa: Despesa; numero: number }) 
       )}
       <div className="revisao-item">
         <div>
+          {!principal ? <div className="aviso info" style={{ marginBottom: 12 }}>Mensagem de texto, sem comprovante anexado.</div> : (
           <div className="revisao-imagem">
-            {!principal ? <span className="suave pequeno">Mensagem sem imagem</span>
-              : principal.mime_type === 'application/pdf'
+            {principal.mime_type === 'application/pdf'
                 ? <button className="botao" onClick={() => links[principal.id] && setAberto(principal)}><IconePdf /> Abrir PDF</button>
                 : links[principal.id] ? <img src={links[principal.id]} alt="Comprovante enviado no WhatsApp" onClick={() => setAberto(principal)} /> : <span className="suave">Carregando…</span>}
-          </div>
+          </div>)}
           {comps.length > 1 && <p className="pequeno suave">+{comps.length - 1} arquivo(s) — veja no formulário ao lado.</p>}
-          {despesa.mensagem_texto && <><p className="pequeno suave" style={{ margin: '12px 0 4px' }}>Mensagem original</p><div className="mensagem-original">{despesa.mensagem_texto}</div></>}
+          {despesa.mensagem_texto && <><p className="pequeno suave" style={{ margin: principal ? '12px 0 4px' : '0 0 4px' }}>Mensagem original</p><div className="mensagem-original">{despesa.mensagem_texto}</div></>}
           {motivos.length > 0 && <p className="pequeno suave">Por que foi identificada como despesa: {motivos.join('; ')}.</p>}
           {despesa.texto_extraido && (
             <>

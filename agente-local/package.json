@@ -1,0 +1,26 @@
+{
+  "name": "agente-whatsapp-obras",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agente local: lê o grupo do WhatsApp e envia despesas para revisão no sistema financeiro.",
+  "bin": { "agente": "src/agente.mjs" },
+  "scripts": {
+    "conectar": "node src/agente.mjs conectar",
+    "sincronizar": "node src/agente.mjs sincronizar",
+    "verificar": "node src/agente.mjs verificar",
+    "importar": "node src/agente.mjs importar",
+    "diagnostico": "node src/agente.mjs diagnostico",
+    "test": "node --test testes/*.test.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "@tesseract.js-data/por": "^1.0.0",
+    "dotenv": "^18.0.10",
+    "jszip": "^3.10.2",
+    "playwright": "^1.55.0",
+    "tesseract.js": "^7.0.0",
+    "unpdf": "^3.1.0"
+  }
+}
