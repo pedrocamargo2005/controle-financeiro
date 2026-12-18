@@ -1,5 +1,19 @@
 # Agente local do WhatsApp
 
+## Jeito fácil (Windows): abra os arquivos na ordem
+
+| Arquivo | Quando |
+|---|---|
+| `1-INSTALAR.bat` | uma vez (precisa do Node.js LTS instalado) |
+| `2-COLOCAR-SENHA-DO-ROBO.bat` | uma vez |
+| `3-CONECTAR-WHATSAPP.bat` | uma vez (QR Code no celular) |
+| `4-TESTAR-LEITURA.bat` | para conferir o que o robô enxerga (não grava nada) |
+| `5-IMPORTAR-HISTORICO.bat` | arraste o .zip da conversa exportada em cima dele |
+| `6-LER-WHATSAPP-AGORA.bat` | leitura manual, quando quiser |
+| `7-ATIVAR-AUTOMATICO.bat` | uma vez: liga a leitura automática a cada 3 dias |
+
+## Detalhes
+
 Roda no computador onde o WhatsApp Web será conectado. Passo a passo completo em
 [../docs/INSTALACAO.md](../docs/INSTALACAO.md#4-agente-local-do-whatsapp-computador-onde-o-whatsapp-web-fica).
 
