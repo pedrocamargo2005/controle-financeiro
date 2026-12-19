@@ -24,20 +24,23 @@ export function lerChat(texto) {
     if (m) {
       let [, d, mes, a, h, mi, s, remetente, conteudo] = m;
       a = Number(a) < 100 ? 2000 + Number(a) : Number(a);
-      msgs.push({ data: new Date(a, Number(mes) - 1, Number(d), Number(h), Number(mi), Number(s ?? 0)), remetente: remetente.trim(), linhas: [conteudo] });
+      const p2 = (n) => String(n).padStart(2, '0');
+      // "quando" = data/hora exatamente como no arquivo (não depende do fuso do computador)
+      const quando = `${a}-${p2(mes)}-${p2(d)} ${p2(h)}:${mi}:${p2(s ?? 0)}`;
+      msgs.push({ data: new Date(a, Number(mes) - 1, Number(d), Number(h), Number(mi), Number(s ?? 0)), quando, remetente: remetente.trim(), linhas: [conteudo] });
     } else if (RE_INICIO_QUALQUER.test(bruta)) {
       continue; // mensagem de sistema (ex.: "Fulano adicionou Beltrano")
     } else if (msgs.length) {
       msgs[msgs.length - 1].linhas.push(bruta); // continuação de mensagem com várias linhas
     }
   }
-  return msgs.map(({ data, remetente, linhas }) => {
+  return msgs.map(({ data, quando, remetente, linhas }) => {
     let texto = linhas.join('\n');
     let arquivo = null;
     const a = texto.match(RE_ANEXO);
     if (a) { arquivo = (a[1] ?? a[2]).trim(); texto = texto.replace(a[0], ' '); }
     texto = texto.replace(/<?(m[ií]dia oculta|imagem ocultada|media omitted|arquivo de m[ií]dia oculto)>?/gi, '').replace(/^\s+|\s+$/g, '');
-    return { data, remetente, texto, arquivo };
+    return { data, quando, remetente, texto, arquivo };
   });
 }
 
@@ -79,7 +82,7 @@ export async function* mensagensDaExportacao(caminho, { desde = null, ate = null
     }
     if (!m.texto && !anexos.length) continue; // áudio/vídeo/figurinha sem legenda
     yield {
-      chave: chaveTexto('exportacao', m.data.toISOString(), m.remetente, m.arquivo ?? m.texto),
+      chave: chaveTexto('exportacao', m.quando, m.remetente, m.arquivo ?? m.texto),
       data: m.data, remetente: m.remetente, texto: [m.texto, observacao].filter(Boolean).join('\n'), anexos, contexto,
     };
   }
