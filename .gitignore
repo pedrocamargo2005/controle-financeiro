@@ -20,3 +20,6 @@ dev-local/capturas/
 
 .DS_Store
 Thumbs.db
+
+# Pacote do site gerado para publicar no Netlify (não vai para o GitHub)
+site-controle-financeiro.zip
