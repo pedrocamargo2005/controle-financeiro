@@ -3,11 +3,67 @@ import { useLinks, Visualizador } from '../componentes/Comprovantes';
 import { FormularioDespesa } from '../componentes/FormDespesa';
 import { IconePdf } from '../componentes/Icones';
 import { Cabecalho } from '../componentes/Layout';
-import { useDados } from '../lib/dados';
-import { dataHoraBR, moeda } from '../lib/formatar';
+import { Modal } from '../componentes/Modal';
+import { useToast } from '../componentes/Toast';
+import { useAuth } from '../lib/auth';
+import { salvarDespesa, useDados } from '../lib/dados';
+import { dataBR, dataHoraBR, moeda } from '../lib/formatar';
 import { ROTULO_ORIGEM, type Comprovante, type Despesa } from '../lib/tipos';
 
 const POR_PAGINA = 10;
+const dataLocal = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/** Confirma de uma vez as pendentes que já têm obra e valor (só para administradores). */
+function ConfirmarTodas({ pendentes, aoFechar }: { pendentes: Despesa[]; aoFechar: () => void }) {
+  const { recarregar } = useDados();
+  const avisar = useToast();
+  const [usarDataMensagem, setUsarDataMensagem] = useState(true);
+  const [andamento, setAndamento] = useState<number | null>(null);
+
+  const obraDe = (d: Despesa) => d.obra_id ?? d.obra_sugerida_id;
+  const dataDe = (d: Despesa) => d.data_despesa ?? (usarDataMensagem && d.mensagem_data ? dataLocal(d.mensagem_data) : null);
+  const semObra = pendentes.filter((d) => !obraDe(d));
+  const semValor = pendentes.filter((d) => obraDe(d) && !(Number(d.valor) > 0));
+  const semDataOriginal = pendentes.filter((d) => obraDe(d) && Number(d.valor) > 0 && !d.data_despesa);
+  const prontas = pendentes.filter((d) => obraDe(d) && Number(d.valor) > 0 && dataDe(d));
+  const duplicatas = prontas.filter((d) => d.possivel_duplicata_de);
+  const total = prontas.reduce((a, d) => a + Number(d.valor), 0);
+
+  const executar = async () => {
+    let ok = 0; const falhas: string[] = [];
+    for (const [i, d] of prontas.entries()) {
+      setAndamento(i + 1);
+      try {
+        await salvarDespesa({ status: 'confirmada', obra_id: obraDe(d), data_despesa: dataDe(d) }, d.id);
+        ok++;
+      } catch (e) { falhas.push(`${d.descricao || d.fornecedor || 'despesa'}: ${(e as Error).message}`); }
+    }
+    await recarregar();
+    avisar(falhas.length ? `${ok} confirmada(s); ${falhas.length} com erro: ${falhas[0]}` : `${ok} despesa(s) confirmada(s).`, falhas.length > 0);
+    aoFechar();
+  };
+
+  return (
+    <Modal titulo="Confirmar todas as pendentes" aoFechar={() => andamento === null && aoFechar()} rodape={<>
+      <button className="botao" onClick={aoFechar} disabled={andamento !== null}>Cancelar</button>
+      <button className="botao primario" onClick={executar} disabled={andamento !== null || prontas.length === 0}>
+        {andamento !== null ? `Confirmando ${andamento} de ${prontas.length}…` : `Confirmar ${prontas.length} (${moeda(total)})`}
+      </button>
+    </>}>
+      <p>Serão confirmadas <strong>{prontas.length}</strong> despesa(s), somando <strong>{moeda(total)}</strong>, cada uma na obra sugerida.</p>
+      {semDataOriginal.length > 0 && (
+        <label className="pequeno" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '12px 0' }}>
+          <input type="checkbox" checked={usarDataMensagem} onChange={(e) => setUsarDataMensagem(e.target.checked)} />
+          <span>{semDataOriginal.length} estão sem data: usar a data da mensagem do WhatsApp{semDataOriginal[0].mensagem_data ? ` (ex.: ${dataBR(dataLocal(semDataOriginal[0].mensagem_data))})` : ''}. Sem isso, elas continuam pendentes.</span>
+        </label>
+      )}
+      {duplicatas.length > 0 && <div className="aviso alerta">{duplicatas.length} delas estão marcadas como possível duplicidade. Se não tiver certeza, cancele e confira antes.</div>}
+      {(semObra.length > 0 || semValor.length > 0) && (
+        <p className="pequeno suave">Continuam pendentes: {semObra.length > 0 && `${semObra.length} sem obra`}{semObra.length > 0 && semValor.length > 0 && ' e '}{semValor.length > 0 && `${semValor.length} sem valor`}. Revise essas uma a uma.</p>
+      )}
+    </Modal>
+  );
+}
 
 function ItemRevisao({ despesa, numero }: { despesa: Despesa; numero: number }) {
   const { despesas } = useDados();
@@ -62,6 +118,8 @@ function ItemRevisao({ despesa, numero }: { despesa: Despesa; numero: number }) 
 
 export function Revisao() {
   const { despesas, obras, carregando } = useDados();
+  const { membro } = useAuth();
+  const [confirmandoTodas, setConfirmandoTodas] = useState(false);
   const [filtro, setFiltro] = useState('');
   const [limite, setLimite] = useState(POR_PAGINA);
 
@@ -76,7 +134,12 @@ export function Revisao() {
   return (
     <>
       <Cabecalho titulo="Revisão de despesas"
-        subtitulo="Despesas identificadas no WhatsApp (ou lançadas incompletas). Nada aqui entra nos totais até ser confirmado." />
+        subtitulo="Despesas identificadas no WhatsApp (ou lançadas incompletas). Nada aqui entra nos totais até ser confirmado.">
+        {membro?.papel === 'admin' && pendentes.length > 0 && (
+          <button className="botao primario" onClick={() => setConfirmandoTodas(true)}>Confirmar todas ({pendentes.length})</button>
+        )}
+      </Cabecalho>
+      {confirmandoTodas && <ConfirmarTodas pendentes={pendentes} aoFechar={() => setConfirmandoTodas(false)} />}
       <div className="filtros">
         <div className="campo">
           <label htmlFor="r-obra">Mostrar</label>
